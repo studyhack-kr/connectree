@@ -110,7 +110,10 @@ section{padding:120px 0;scroll-margin-top:72px}
 
 /* ---------- page 2 : criteria ---------- */
 .crit-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
-.crit{background:var(--card);border-radius:var(--radius);padding:36px 32px 32px}
+.crit{background:var(--card);border-radius:var(--radius);padding:36px 32px 32px;transition:transform .35s ease,box-shadow .35s ease}
+@media(hover:hover) and (pointer:fine){
+  .crit:hover{transform:scale(1.03) translateY(-4px);box-shadow:0 20px 44px rgba(17,17,17,.12);position:relative;z-index:2}
+}
 .crit .ic{width:52px;height:52px;border-radius:16px;background:#fff;display:grid;place-items:center;margin-bottom:52px}
 .crit .no{font-size:13.5px;font-weight:700;color:var(--green);margin-bottom:10px}
 .crit h3{font-size:23px;margin-bottom:12px}
@@ -137,7 +140,10 @@ section{padding:120px 0;scroll-margin-top:72px}
 
 /* ---------- page 4 : products ---------- */
 .cat-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
-.cat{background:var(--card);border-radius:var(--radius);padding:18px 18px 30px}
+.cat{background:var(--card);border-radius:var(--radius);padding:18px 18px 30px;transition:transform .35s ease,box-shadow .35s ease}
+@media(hover:hover) and (pointer:fine){
+  .cat:hover{transform:scale(1.03) translateY(-4px);box-shadow:0 20px 44px rgba(17,17,17,.12);position:relative;z-index:2}
+}
 .cat img{border-radius:20px;aspect-ratio:4/3;object-fit:cover;width:100%}
 .cat h3{font-size:22px;margin:26px 12px 10px}
 .cat p{color:var(--gray);font-size:15.5px;margin:0 12px}
@@ -248,7 +254,7 @@ footer{border-top:1px solid var(--line);padding:56px 0 calc(48px + max(env(safe-
         인플루언서를,<br>
         <span class="zero">0원</span>으로 광고를 시작해,<br>
         수요를 확인할 수 있습니다</h1>
-      <p class="sub">connectree는 인스타그램 뷰티 인플루언서를 영입해, 각 화장품 회사의 제품에 가장 잘 맞는 크리에이터와 연결하는 매칭 서비스입니다. 광고비를 먼저 쓰지 않고, <b>팔린 만큼만</b> 정산합니다.</p>
+      <p class="sub">connectree는 인스타그램 뷰티 인플루언서를 영입해,<br>각 화장품 회사의 제품에 가장 잘 맞는 크리에이터와 연결하는 매칭 서비스입니다.<br>광고비를 먼저 쓰지 않고, <b>팔린 만큼만</b> 정산합니다.</p>
       <div class="hero-ctas">
         <a class="btn btn-black" href="#contact" data-intent="brand">브랜드 문의 남기기</a>
         <a class="btn btn-gray" href="#contact" data-intent="creator">인플루언서로 합류하기 <span class="arr">→</span></a>
@@ -296,7 +302,7 @@ footer{border-top:1px solid var(--line);padding:56px 0 calc(48px + max(env(safe-
   <section id="criteria">
     <div class="wrap">
       <div class="head-left">
-        <h2><span class="hl">팔로워 수만 보고 고르면,</span>
+        <h2 id="criteriaTitle"><span class="hl">팔로워 수만 보고 고르면,</span>
           <span class="dim">제품은 남의 이야기가 됩니다. 좋은 매칭은 세 가지가 맞아떨어질 때 나옵니다.</span>
         </h2>
       </div>
@@ -502,20 +508,32 @@ requestAnimationFrame(function(){ document.getElementById('fitBar').style.width=
   function setup(el){
     if(!el) return null;
     el.setAttribute('aria-label', el.textContent.replace(/\s+/g,' ').trim());
-    return {units:prepare(el), done:false};
+    return {units:prepare(el), started:false};
   }
   function run(state,interval){
-    if(!state||state.done) return; state.done=true;
-    var units=state.units, i=0;
+    if(!state||state.started) return; state.started=true;
+    var units=state.units;
     var caret=document.createElement('span');
     caret.className='tw-caret'; caret.setAttribute('aria-hidden','true');
     if(units.length) units[0].parentNode.insertBefore(caret,units[0]);
-    var timer=setInterval(function(){
-      if(i>=units.length){ clearInterval(timer); setTimeout(function(){ caret.remove(); },700); return; }
-      var u=units[i++];
-      u.classList.add('on');
-      u.parentNode.insertBefore(caret,u.nextSibling);
-    },interval);
+    function cycle(){
+      var i=0;
+      var timer=setInterval(function(){
+        if(i>=units.length){
+          clearInterval(timer);
+          setTimeout(function(){
+            units.forEach(function(u){ u.classList.remove('on'); });
+            if(units.length) units[0].parentNode.insertBefore(caret,units[0]);
+            setTimeout(cycle,500);
+          },1800);
+          return;
+        }
+        var u=units[i++];
+        u.classList.add('on');
+        u.parentNode.insertBefore(caret,u.nextSibling);
+      },interval);
+    }
+    cycle();
   }
   run(setup(document.getElementById('heroTitle')),32);
   var processState=setup(document.getElementById('processTitle'));
@@ -529,6 +547,18 @@ requestAnimationFrame(function(){ document.getElementById('fitBar').style.width=
     io.observe(processTitle);
   } else {
     run(processState,42);
+  }
+  var criteriaState=setup(document.getElementById('criteriaTitle'));
+  var criteriaTitle=document.getElementById('criteriaTitle');
+  if(criteriaTitle&&'IntersectionObserver' in window){
+    var io2=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){
+        if(en.isIntersecting){ run(criteriaState,42); io2.disconnect(); }
+      });
+    },{threshold:.4});
+    io2.observe(criteriaTitle);
+  } else {
+    run(criteriaState,42);
   }
 })();
 
